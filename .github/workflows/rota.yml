@@ -19,4 +19,19 @@ jobs:
       - name: Post rota
         env:
           MATTERMOST_WEBHOOK_URL: ${{ secrets.MATTERMOST_WEBHOOK_URL }}
-        run: python scripts/post_rota.py --advance-days 3
+        run: |
+          BASE_DATE=$(python - <<'PY'
+          from datetime import datetime, timedelta
+          from zoneinfo import ZoneInfo
+
+          today = datetime.now(ZoneInfo("Europe/Berlin")).date()
+          friday = today - timedelta(days=(today.weekday() - 4) % 7)
+          print(friday.isoformat())
+          PY
+          )
+
+          echo "Intended Friday: $BASE_DATE"
+
+          python scripts/post_rota.py \
+            --date "$BASE_DATE" \
+            --advance-days 3
